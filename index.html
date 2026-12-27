@@ -2,19 +2,51 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Spot the Health Myth</title>
-  <meta name="description" content="A free game for students: find the false line in a health post, then stop it with the right reply before it reaches your whole class.">
-  <meta name="theme-color" content="#f3f1ea">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23c8321f'/></svg>">
+  <meta name="description" content="Free health practice for students: learn self-care and warning signs with seven short lessons, then find the false line in your class chat and stop it.">
+  <meta name="theme-color" content="#eef4f1">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%23006b52'/><path d='M6.5 3h3v3.5H13v3H9.5V13h-3V9.5H3v-3h3.5z' fill='%23fff'/></svg>">
+  <link rel="preload" href="overpass.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="home">
   <header>
-    <p class="name">Spot the Health Myth</p>
+    <a class="name" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4"/><path d="M6.5 3h3v3.5H13v3H9.5V13h-3V9.5H3v-3h3.5z"/></svg>Spot the Health Myth</a>
     <p id="progress"></p>
   </header>
   <main>
+    <div id="home">
+      <section class="hero">
+        <div class="pitch">
+          <h1>Learn what to do. Then stop the myth.</h1>
+          <p>Open the kit and pick an item. Put the steps in order, sort the warning signs, then answer a friend who got it wrong.</p>
+          <a class="main" href="#cuts">Start with a cut</a>
+          <a class="second" href="#chat">Open the class chat</a>
+        </div>
+        <div class="kit">
+          <nav id="tray" aria-label="Lessons"></nav>
+          <p id="packed"></p>
+        </div>
+      </section>
+      <section class="challenge">
+        <div>
+          <h2>One false line can fool a whole class</h2>
+          <p>Six posts land in your class chat. Most lines are true, and some posts have nothing wrong. Find the false line, then choose a reply your friend will listen to. Every mistake lets the myth reach more of your 24 classmates.</p>
+          <a class="main" href="#chat">Open the class chat</a>
+        </div>
+        <div class="post" aria-hidden="true">
+          <p class="from">Dana in the class chat</p>
+          <p class="line">Beach trip tomorrow!</p>
+          <p class="line myth">It will be cloudy, so nobody needs sunscreen.</p>
+          <p class="line">I am bringing hats for everyone.</p>
+        </div>
+      </section>
+      <section class="proof">
+        <h2>Where the facts come from</h2>
+        <p>Every lesson and every post links to the official page it was checked against: <a href="https://www.nhs.uk/" target="_blank" rel="noopener">NHS</a>, <a href="https://www.cdc.gov/" target="_blank" rel="noopener">CDC</a>, <a href="https://www.fda.gov/" target="_blank" rel="noopener">FDA</a> and <a href="https://www.nccih.nih.gov/" target="_blank" rel="noopener">NIH</a>. There is no account, and your progress stays in this browser.</p>
+      </section>
+    </div>
     <section class="class" aria-label="Your class">
       <div id="seats" aria-hidden="true"></div>
       <p id="count" role="status"></p>
@@ -22,9 +54,9 @@
     <section id="stage"></section>
   </main>
   <footer>
-    <p>A learning game, not medical advice. If you are worried about your health, talk to a doctor, a school nurse or an adult you trust. In an emergency, call your local emergency number.</p>
+    <p>This is for learning, not medical advice, and it cannot tell you what illness you have. If you are worried, talk to a doctor, a school nurse or an adult you trust. In an emergency, call your local emergency number.</p>
   </footer>
-  <noscript>This game needs JavaScript to run.</noscript>
+  <noscript>This site needs JavaScript to run.</noscript>
   <script type="module" src="app.mjs"></script>
 </body>
 </html>
