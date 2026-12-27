@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spot the Health Myth</title>
+  <meta name="description" content="A free game for students: find the false line in a health post, then stop it with the right reply before it reaches your whole class.">
+  <meta name="theme-color" content="#f3f1ea">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23c8321f'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <p class="name">Spot the Health Myth</p>
+    <p id="progress"></p>
+  </header>
+  <main>
+    <section class="class" aria-label="Your class">
+      <div id="seats" aria-hidden="true"></div>
+      <p id="count" role="status"></p>
+    </section>
+    <section id="stage"></section>
+  </main>
+  <footer>
+    <p>A learning game, not medical advice. If you are worried about your health, talk to a doctor, a school nurse or an adult you trust. In an emergency, call your local emergency number.</p>
+  </footer>
+  <noscript>This game needs JavaScript to run.</noscript>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
