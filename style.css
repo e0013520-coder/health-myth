@@ -1,4 +1,5 @@
 @font-face { font-family: Overpass; src: url(overpass.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: Overpass; src: url(overpass-cyrillic.woff2) format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 :root {
   --page: #eef4f1; --card: #ffffff; --ink: #10261f; --muted: #4b6259; --line: #c9d8d1;
   --green: #006b52; --green-deep: #00513e; --green-tray: #0b7f63; --green-soft: #dceee6;
@@ -19,7 +20,10 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 .name { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; color: inherit; text-decoration: none; }
 .name svg { width: 24px; flex-shrink: 0; fill: var(--green); }
 .name path { fill: #fff; }
+#progress:empty { display: none; }
 #progress { margin: 0; white-space: nowrap; text-align: right; font-size: 16px; color: var(--muted); }
+body:not(.home) .lang { display: none; }
+.lang { padding: 12px 0; font-size: 16px; }
 h1, h2 { line-height: 1.12; margin: 0 0 16px; font-weight: 700; text-wrap: balance; }
 h1 { font-size: clamp(28px, 5vw, 38px); letter-spacing: -.01em; }
 h2 { font-size: clamp(24px, 4vw, 30px); }
@@ -155,6 +159,8 @@ li strong { font-weight: 700; }
 .post .line.fine { background: var(--green-soft); }
 .line.myth { position: relative; padding-right: 92px; background: var(--red-soft); border-color: var(--red); text-decoration: line-through; text-decoration-color: var(--red); }
 .myth::after { content: "Myth"; right: 10px; top: calc(50% - 14px); padding-inline: 18px; box-shadow: 0 2px 5px rgb(74 42 16 / .25); }
+#tray:lang(ru) .done::after { content: "Готово" / ""; padding-inline: 14px; }
+.myth:lang(ru)::after { content: "Миф"; }
 #stage .myth::after { animation: stick 320ms var(--ease); }
 @keyframes stick { from { opacity: 0; transform: rotate(6deg) scale(1.35); } }
 .result dl { margin: 0; }

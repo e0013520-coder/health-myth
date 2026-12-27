@@ -2,6 +2,8 @@
 
 Play: https://e0013520-coder.github.io/health-myth/
 
+Russian version: https://e0013520-coder.github.io/health-myth/ru/ (texts in `ru.mjs`)
+
 Free health practice for students. The home screen is an open first aid kit with seven short lessons on self-care and warning signs: teeth, cuts, sleep, mood, cold or flu, dehydration and emergencies.
 
 1. **Do it.** Put steps in order, sort warning signs, plan a night of sleep.

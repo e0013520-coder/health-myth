@@ -1,6 +1,8 @@
 // Facts were checked on the linked official pages on 27 December 2026.
 // Every activity is one of: order (tap steps in order), sort (one card at a time),
 // pick (choose all that help), dial (slide to a healthy range).
+import { t } from './i18n.mjs';
+
 const nhs = (name, path) => ({ name: `NHS: ${name}`, url: `https://www.nhs.uk/${path}/` });
 
 export const lessons = [
@@ -79,7 +81,7 @@ export const lessons = [
         label: 'Bedtime',
         min: 0, max: 330, step: 15, start: 300,
         good: (v) => sleepHours(v) >= 8 && sleepHours(v) <= 10,
-        text: (v) => `In bed at ${clock(v)}. That is ${sleepText(v)} of sleep.`,
+        text: (v) => t('In bed at {time}. That is {sleep} of sleep.', { time: clock(v), sleep: sleepText(v) }),
         right: 'Good plan. Ages 13 to 17 need 8 to 10 hours.',
         wrong: (v) => (sleepHours(v) < 8 ? 'Too short. Ages 13 to 17 need 8 to 10 hours. Go to bed earlier.' : 'That is more than the 8 to 10 hours you need. Try a little later.'),
       },
@@ -237,4 +239,4 @@ export const lessons = [
 // The sleep dial counts minutes after 20:00, and the alarm is at 7:00.
 export const sleepHours = (v) => (660 - v) / 60;
 const clock = (v) => `${(20 + Math.floor(v / 60)) % 24}:${String(v % 60).padStart(2, '0')}`;
-const sleepText = (v) => `${Math.floor(sleepHours(v))} h${v % 60 ? ` ${60 - (v % 60)} min` : ''}`;
+const sleepText = (v) => t(v % 60 ? '{h} h {m} min' : '{h} h', { h: Math.floor(sleepHours(v)), m: 60 - (v % 60) });

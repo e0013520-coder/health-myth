@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cases } from './cases.mjs';
+import { readFileSync } from 'node:fs';
+import { ru } from './ru.mjs';
 import { lessons } from './lessons.mjs';
 import { CLASS_SIZE, COST, judge, makeRound, spread } from './game.mjs';
 
@@ -65,4 +67,26 @@ test('the sleep dial accepts 8 to 10 hours only', () => {
   const dial = lessons.find((l) => l.id === 'sleep').activities[0];
   assert.deepEqual([45, 60, 180, 195].map(dial.good), [false, true, true, false]);
   assert.equal(dial.text(195), 'In bed at 23:15. That is 7 h 45 min of sleep.');
+});
+
+test('every text has a Russian translation with the same placeholders', () => {
+  const texts = new Set();
+  const collect = (value, key) => {
+    if (typeof value === 'string' && !['id', 'kind', 'look', 'post', 'url'].includes(key)) texts.add(value);
+    else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) collect(v, k);
+  };
+  collect(cases);
+  collect(lessons);
+  const water = lessons.find((l) => l.id === 'water').activities[0];
+  for (const v of [0, 50, 100]) texts.add(water.text(v));
+  const sleep = lessons.find((l) => l.id === 'sleep').activities[0];
+  for (const v of [0, 300]) texts.add(sleep.wrong(v));
+  texts.add(water.wrong(0));
+  const code = readFileSync(new URL('./app.mjs', import.meta.url), 'utf8') + readFileSync(new URL('./lessons.mjs', import.meta.url), 'utf8');
+  for (const [, text] of code.matchAll(/(?:\bt\(|textContent: |[?:] |(?<!nhs)\()'([A-Z ,{][^']*[a-z][^']*)'/g)) texts.add(text);
+  const holes = (s) => (s.match(/\{\w+\}/g) ?? []).sort();
+  for (const text of texts) {
+    assert.ok(ru[text], `no Russian for: ${text}`);
+    assert.deepEqual(holes(ru[text]), holes(text), text);
+  }
 });

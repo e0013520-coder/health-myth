@@ -1,4 +1,5 @@
 import { cases } from './cases.mjs';
+import { t } from './i18n.mjs';
 import { items } from './items.mjs';
 import { lessons } from './lessons.mjs';
 import { CLASS_SIZE, COST, judge, makeRound, shuffle, spread } from './game.mjs';
@@ -17,6 +18,7 @@ function markDone(id) {
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
+  if (props.textContent) node.textContent = t(props.textContent);
   node.append(...children);
   return node;
 }
@@ -25,7 +27,7 @@ $('seats').innerHTML = '<svg class="seat" viewBox="0 0 24 24"><circle cx="12" cy
 
 function drawClass() {
   [...$('seats').children].forEach((s, i) => s.classList.toggle('misled', i < misled));
-  $('count').textContent = `${misled} of ${CLASS_SIZE} classmates misled`;
+  $('count').textContent = t('{n} of {total} classmates misled', { n: misled, total: CLASS_SIZE });
 }
 
 function show(...nodes) {
@@ -46,15 +48,15 @@ const kitLink = () => el('a', { className: 'second', href: '#', textContent: 'Ba
 
 function home() {
   view('home');
-  document.title = 'Spot the Health Myth';
+  document.title = t('Spot the Health Myth');
   for (const a of $('tray').children) {
     const finished = done.has(a.dataset.id);
     a.classList.toggle('done', finished);
-    a.querySelector('.state').textContent = finished ? ', done' : '';
+    a.querySelector('.state').textContent = finished ? t(', done') : '';
   }
   $('packed').textContent = done.size === lessons.length
-    ? 'You have used the whole kit. Now protect your class.'
-    : done.size ? `${done.size} of ${lessons.length} done` : 'Pick any item to start';
+    ? t('You have used the whole kit. Now protect your class.')
+    : done.size ? t('{n} of {total} done', { n: done.size, total: lessons.length }) : t('Pick any item to start');
   scrollTo(0, 0);
 }
 
@@ -67,11 +69,11 @@ $('tray').append(...lessons.map((l) => {
 
 function openLesson(lesson, n = 0) {
   const total = lesson.activities.length + 1;
-  view('lesson', `Step ${n + 1} of ${total}`);
-  document.title = `${lesson.title} | Spot the Health Myth`;
+  view('lesson', t('Step {n} of {total}', { n: n + 1, total }));
+  document.title = `${t(lesson.title)} | ${t('Spot the Health Myth')}`;
   if (n === lesson.activities.length) {
     playPost(cases.find((c) => c.id === lesson.post), {
-      progress: `Step ${total} of ${total}`,
+      progress: t('Step {n} of {total}', { n: total, total }),
       nextText: 'Finish',
       onDone: () => markDone(lesson.id),
       onNext: () => closeLesson(lesson),
@@ -102,14 +104,14 @@ function openLesson(lesson, n = 0) {
 
 function closeLesson(lesson) {
   const next = lessons.find((l) => !done.has(l.id));
-  view('lesson', 'Done');
+  view('lesson', t('Done'));
   show(
     el('h1', { textContent: 'Remember this' }),
     el('p', { className: 'keep', textContent: lesson.keep }),
-    el('p', { className: 'sources' }, 'Checked against ',
+    el('p', { className: 'sources' }, t('Checked against '),
       ...[lesson.source, ...(lesson.more ?? [])].flatMap((s, i) => [i ? ', ' : '', sourceLink({ source: s })])),
     next
-      ? el('a', { className: 'main', href: `#${next.id}`, textContent: `Next item: ${next.item}` })
+      ? el('a', { className: 'main', href: `#${next.id}`, textContent: t('Next item: {item}', { item: t(next.item) }) })
       : el('a', { className: 'main', href: '#chat', textContent: 'Open the class chat' }),
     kitLink(),
   );
@@ -127,14 +129,14 @@ const activities = {
         if (decoys.includes(s)) {
           b.disabled = true;
           b.classList.add('wrong');
-          say.textContent = `Leave this one out. ${s.why}`;
+          say.textContent = t('Leave this one out. {why}', { why: t(s.why) });
         } else if (s !== steps[at]) {
-          say.textContent = 'That belongs in the list, but something comes before it.';
+          say.textContent = t('That belongs in the list, but something comes before it.');
         } else {
           placed.append(row(s.text, s.why));
           b.remove();
           at++;
-          say.textContent = at < steps.length ? 'Yes. What comes next?' : 'That is the right order.';
+          say.textContent = at < steps.length ? t('Yes. What comes next?') : t('That is the right order.');
           if (at < steps.length) return void buttons.find((x) => x.isConnected && !x.disabled).focus({ preventScroll: true });
           buttons.forEach((x) => { x.disabled = true; });
           finished();
@@ -151,7 +153,7 @@ const activities = {
     const card = el('p', { className: 'card', role: 'status' });
     const sorted = el('ul', { className: 'sorted' });
     const buttons = bins.map((name, i) => el('button', { className: 'bin', textContent: name, onclick: () => drop(i) }));
-    const draw = () => { card.textContent = queue[0].text; };
+    const draw = () => { card.textContent = t(queue[0].text); };
     function drop(i) {
       const c = queue.shift();
       const ok = c.bin === i;
@@ -159,11 +161,11 @@ const activities = {
       const li = row(c.text, c.why, ok ? 'fine' : 'wrong');
       li.prepend(el('em', { textContent: bins[c.bin] }));
       sorted.prepend(li);
-      say.textContent = `${ok ? 'Right.' : `Not quite. This one is “${bins[c.bin]}”.`}`;
+      say.textContent = ok ? t('Right.') : t('Not quite. This one is “{bin}”.', { bin: t(bins[c.bin]) });
       if (queue.length) return draw();
       card.remove();
       buttons.forEach((b) => b.remove());
-      say.textContent += ` You sorted ${right} of ${cards.length} correctly.`;
+      say.textContent += ` ${t('You sorted {n} of {total} correctly.', { n: right, total: cards.length })}`;
       finished();
     }
     draw();
@@ -182,14 +184,15 @@ const activities = {
     const check = el('button', { className: 'main', textContent: 'Check' });
     check.onclick = () => {
       const picked = buttons.map((b) => b.getAttribute('aria-pressed') === 'true');
-      if (!picked.includes(true)) return void (say.textContent = 'Tap every answer that fits, then check.');
+      if (!picked.includes(true)) return void (say.textContent = t('Tap every answer that fits, then check.'));
       const right = list.filter((o, i) => !!o.good === picked[i]).length;
       work.replaceChildren(el('ul', { className: 'verdicts' }, ...list.map((o, i) => {
         const li = row(o.text, o.why, o.good ? 'fine' : 'wrong');
-        li.prepend(el('em', { textContent: `${o.good ? 'Yes' : 'No'}${!!o.good === picked[i] ? '' : o.good ? ', you missed it' : ', but you picked it'}` }));
+        const ok = !!o.good === picked[i];
+        li.prepend(el('em', { textContent: o.good ? (ok ? 'Yes' : 'Yes, you missed it') : (ok ? 'No' : 'No, but you picked it') }));
         return li;
       })));
-      say.textContent = `You got ${right} of ${list.length} right.`;
+      say.textContent = t('You got {n} of {total} right.', { n: right, total: list.length });
       finished();
     };
     work.append(...buttons, check);
@@ -202,16 +205,16 @@ const activities = {
     const input = el('input', { type: 'range', id: 'dial', min: a.min, max: a.max, step: a.step, value: a.start });
     const draw = () => {
       const v = input.valueAsNumber;
-      out.textContent = a.text(v);
-      input.setAttribute('aria-valuetext', a.text(v));
+      out.textContent = t(a.text(v));
+      input.setAttribute('aria-valuetext', t(a.text(v)));
       look.style.setProperty('--v', (v - a.min) / (a.max - a.min));
     };
     input.oninput = draw;
     const check = el('button', { className: 'main', textContent: 'Check' });
     check.onclick = () => {
       const v = input.valueAsNumber;
-      if (!a.good(v)) return void (say.textContent = a.wrong(v));
-      say.textContent = a.right;
+      if (!a.good(v)) return void (say.textContent = t(a.wrong(v)));
+      say.textContent = t(a.right);
       input.disabled = true;
       check.remove();
       finished();
@@ -231,7 +234,7 @@ function start() {
 function playRound() {
   const last = step === round.length - 1;
   playPost(round[step], {
-    progress: `Post ${step + 1} of ${round.length}`,
+    progress: t('Post {n} of {total}', { n: step + 1, total: round.length }),
     nextText: last ? 'See how your class did' : 'Next post',
     onDone: (badReply) => log.push({ post: round[step], misled, badReply }),
     onNext: () => { step++; last ? results() : playRound(); },
@@ -253,7 +256,7 @@ function playPost(post, flow) {
   const allTrue = el('button', { className: 'second', textContent: 'Nothing is wrong here', onclick: () => pick(null) });
   show(
     el('h2', { textContent: 'Which line is false?' }),
-    el('div', { className: 'post' }, el('p', { className: 'from', textContent: `${post.from} in the class chat` }), ...lines),
+    el('div', { className: 'post' }, el('p', { className: 'from', textContent: t('{name} in the class chat', { name: t(post.from) }) }), ...lines),
     allTrue, say,
   );
 
@@ -265,26 +268,26 @@ function playPost(post, flow) {
       used.disabled = true;
       if (i !== null) used.classList.add('fine');
       say.textContent = i === null
-        ? `There is a false line. The post was shared and ${cost} more classmates believed it. Look again.`
-        : `That line is fine. While you checked it, ${cost} more classmates saw the myth.`;
+        ? t('There is a false line. The post was shared and {n} more classmates believed it. Look again.', { n: cost })
+        : t('That line is fine. While you checked it, {n} more classmates saw the myth.', { n: cost });
       return;
     }
     lines.forEach((b) => { b.disabled = true; });
     allTrue.remove();
     if (post.myth === null) {
       lines.forEach((b) => b.classList.add('fine'));
-      say.textContent = right ? 'Right, every line is true.' : 'This post was true. Now some classmates doubt good advice.';
+      say.textContent = right ? t('Right, every line is true.') : t('This post was true. Now some classmates doubt good advice.');
       finish(post, flow, say);
     } else {
       lines[post.myth].classList.add('myth');
-      say.textContent = 'You found it. Now answer your friend.';
+      say.textContent = t('You found it. Now answer your friend.');
       reply(post, flow, say);
     }
   }
 }
 
 function reply(post, flow, say) {
-  const title = el('h2', { textContent: `What do you write to ${post.from}?`, tabIndex: -1 });
+  const title = el('h2', { textContent: t('{name} is waiting. What do you write?', { name: t(post.from) }), tabIndex: -1 });
   const buttons = shuffle(post.replies).map((r) => {
     const b = el('button', { className: 'reply', textContent: r.text });
     b.onclick = () => {
@@ -293,7 +296,7 @@ function reply(post, flow, say) {
       if (!r.good) addMisled(COST.badReply);
       const note = el('p', { className: 'say', role: 'status' });
       buttons.at(-1).after(note);
-      note.textContent = r.good ? r.note : `${r.note} ${COST.badReply} more classmates believe the myth.`;
+      note.textContent = r.good ? t(r.note) : t('{note} {n} more classmates believe the myth.', { note: t(r.note), n: COST.badReply });
       finish(post, flow, note, !r.good);
     };
     return b;
@@ -328,15 +331,15 @@ function results() {
   const missed = log.filter((r) => r.misled > 0);
   misled = average;
   drawClass();
-  view('chat', 'Results');
-  $('count').textContent = `On average, ${average} of ${CLASS_SIZE} classmates misled per post`;
+  view('chat', t('Results'));
+  $('count').textContent = t('On average, {n} of {total} classmates misled per post', { n: average, total: CLASS_SIZE });
   show(
     el('h2', { textContent: clean === log.length ? 'You protected the whole class' : 'Posts you handled with no one misled' }),
-    el('p', { className: 'score', textContent: `${clean} of ${log.length}` }),
+    el('p', { className: 'score', textContent: t('{n} of {total}', { n: clean, total: log.length }) }),
     ...(missed.length ? [
       el('p', { textContent: 'Worth another look:' }),
       el('ul', {}, ...missed.map((r) => el('li', {},
-        r.post.trick ? `${r.post.trick}${r.badReply ? ' (the reply made it worse)' : ''}: ` : 'A true post you doubted: ',
+        r.post.trick ? `${t(r.post.trick)}${r.badReply ? t(' (the reply made it worse)') : ''}: ` : t('A true post you doubted: '),
         sourceLink(r.post)))),
     ] : []),
     el('p', { textContent: 'Next time a health post makes you want to share it, find the one line you have not checked.' }),
@@ -350,7 +353,7 @@ function route() {
   const lesson = lessons.find((l) => l.id === id);
   if (lesson) openLesson(lesson);
   else if (id === 'chat') {
-    document.title = 'Class chat | Spot the Health Myth';
+    document.title = t('Class chat | Spot the Health Myth');
     start();
   } else home();
 }

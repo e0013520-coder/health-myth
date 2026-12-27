@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Найди миф о здоровье</title>
+  <meta name="description" content="Бесплатные упражнения для школьников: семь коротких уроков о заботе о себе и тревожных признаках, а потом поиск ложной строки в чате класса.">
+  <meta name="theme-color" content="#eef4f1">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='%23006b52'/><path d='M6.5 3h3v3.5H13v3H9.5V13h-3V9.5H3v-3h3.5z' fill='%23fff'/></svg>">
+  <link rel="preload" href="../overpass-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="home">
+  <header>
+    <a class="name" href="#"><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4"/><path d="M6.5 3h3v3.5H13v3H9.5V13h-3V9.5H3v-3h3.5z"/></svg>Найди миф о здоровье</a>
+    <a class="lang" href="../" lang="en" hreflang="en">English</a>
+    <p id="progress"></p>
+  </header>
+  <main>
+    <div id="home">
+      <section class="hero">
+        <div class="pitch">
+          <h1>Узнай, что делать. Потом останови миф.</h1>
+          <p>Открой аптечку и выбери предмет. Расставь шаги, рассортируй тревожные признаки, а потом ответь другу, который ошибся.</p>
+          <a class="main" href="#cuts">Начать с пореза</a>
+          <a class="second" href="#chat">Открыть чат класса</a>
+        </div>
+        <div class="kit">
+          <nav id="tray" aria-label="Уроки"></nav>
+          <p id="packed"></p>
+        </div>
+      </section>
+      <section class="challenge">
+        <div>
+          <h2>Одна ложная строка может обмануть весь класс</h2>
+          <p>В чат класса приходят шесть постов. Почти все строки правдивы, а в некоторых постах ошибок нет совсем. Найди ложную строку и выбери ответ, который друг услышит. С каждой ошибкой мифу верит больше людей из класса, всего их 24.</p>
+          <a class="main" href="#chat">Открыть чат класса</a>
+        </div>
+        <div class="post" aria-hidden="true">
+          <p class="from">Дана в чате класса</p>
+          <p class="line">Завтра едем на пляж!</p>
+          <p class="line myth">Будет облачно, так что солнцезащитный крем не нужен.</p>
+          <p class="line">Беру панамки на всех.</p>
+        </div>
+      </section>
+      <section class="proof">
+        <h2>Откуда факты</h2>
+        <p>В каждом уроке и посте есть ссылка на официальную страницу, по которой он проверен: <a href="https://www.nhs.uk/" target="_blank" rel="noopener">NHS</a> (служба здравоохранения Великобритании), а также <a href="https://www.cdc.gov/" target="_blank" rel="noopener">CDC</a>, <a href="https://www.fda.gov/" target="_blank" rel="noopener">FDA</a> и <a href="https://www.nccih.nih.gov/" target="_blank" rel="noopener">NIH</a> (ведомства здравоохранения США). Страницы на английском. Аккаунт не нужен, прогресс хранится только в этом браузере.</p>
+      </section>
+    </div>
+    <section class="class" aria-label="Твой класс">
+      <div id="seats" aria-hidden="true"></div>
+      <p id="count" role="status"></p>
+    </section>
+    <section id="stage"></section>
+  </main>
+  <footer>
+    <p>Это учебный сайт, а не медицинская консультация, и он не ставит диагноз. Если что-то беспокоит, поговори с врачом, школьной медсестрой или взрослым, которому доверяешь. В экстренном случае в Казахстане звони 103 (скорая) или 112.</p>
+  </footer>
+  <noscript>Для работы сайта нужен JavaScript.</noscript>
+  <script type="module" src="../app.mjs"></script>
+</body>
+</html>
