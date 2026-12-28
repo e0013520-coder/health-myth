@@ -18,7 +18,8 @@ Every lesson and all 17 posts link to the official page they were checked agains
 
 ## Limits
 
-- It teaches warning signs. It does not diagnose, and no doctor has reviewed the texts yet.
+- It teaches warning signs. It does not diagnose.
+- A nurse checked the health information and said it's correct. No doctor has reviewed it yet.
 - The NHS anaphylaxis page was past its own review date (June 2026) when we read it.
 - Which replies work best, and the 1, 3 and 7 day gaps, are our own design choices, not an official guideline.
 - You check your own explanation. The site cannot tell whether it was right.
