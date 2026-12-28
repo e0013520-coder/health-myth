@@ -24,3 +24,19 @@ export function judge(post, line) {
   if (line === post.myth) return { right: true, cost: 0 };
   return { right: false, cost: line === null ? COST.sharedMyth : COST.wrongLine };
 }
+
+// Days until a friend asks about this post again. A lucky guess counts as not learned yet,
+// and a mistake you were sure about gets the most visits.
+export function planVisits({ right, sure, badReply }) {
+  if (!right) return sure ? [1, 3, 7] : [1, 3];
+  return sure && !badReply ? [] : [3];
+}
+
+export const inDays = (n, now = new Date()) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n).getTime();
+
+// left: the days still to come, the first one is the visit happening now. Null when nothing is left.
+export function afterVisit({ left }, explained, now = new Date()) {
+  const rest = explained ? left.slice(1) : left;
+  if (!rest.length) return null;
+  return { left: rest, due: inDays(explained ? rest[0] : 1, now) };
+}

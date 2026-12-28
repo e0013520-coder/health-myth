@@ -4,7 +4,7 @@ import { cases } from './cases.mjs';
 import { readFileSync } from 'node:fs';
 import { ru } from './ru.mjs';
 import { lessons } from './lessons.mjs';
-import { CLASS_SIZE, COST, judge, makeRound, spread } from './game.mjs';
+import { CLASS_SIZE, COST, afterVisit, inDays, judge, makeRound, planVisits, spread } from './game.mjs';
 
 test('a round has 4 myths and 2 true posts, no repeats', () => {
   for (let i = 0; i < 50; i++) {
@@ -89,4 +89,17 @@ test('every text has a Russian translation with the same placeholders', () => {
     assert.ok(ru[text], `no Russian for: ${text}`);
     assert.deepEqual(holes(ru[text]), holes(text), text);
   }
+});
+
+test('posts come back until they are explained', () => {
+  assert.deepEqual(planVisits({ right: false, sure: true }), [1, 3, 7]);
+  assert.deepEqual(planVisits({ right: false, sure: false }), [1, 3]);
+  assert.deepEqual(planVisits({ right: true, sure: false }), [3]);
+  assert.deepEqual(planVisits({ right: true, sure: true, badReply: true }), [3]);
+  assert.deepEqual(planVisits({ right: true, sure: true, badReply: false }), []);
+  const now = new Date(2026, 11, 30, 23, 50);
+  assert.equal(inDays(3, now), new Date(2027, 0, 2).getTime());
+  assert.deepEqual(afterVisit({ left: [1, 3, 7] }, true, now), { left: [3, 7], due: inDays(3, now) });
+  assert.deepEqual(afterVisit({ left: [3, 7] }, false, now), { left: [3, 7], due: inDays(1, now) });
+  assert.equal(afterVisit({ left: [7] }, true, now), null);
 });

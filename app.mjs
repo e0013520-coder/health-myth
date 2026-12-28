@@ -2,7 +2,7 @@ import { cases } from './cases.mjs';
 import { t } from './i18n.mjs';
 import { items } from './items.mjs';
 import { lessons } from './lessons.mjs';
-import { CLASS_SIZE, COST, judge, makeRound, shuffle, spread } from './game.mjs';
+import { CLASS_SIZE, COST, afterVisit, inDays, judge, makeRound, planVisits, shuffle, spread } from './game.mjs';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
@@ -15,6 +15,17 @@ function markDone(id) {
   done.add(id);
   try { localStorage.setItem('kit', JSON.stringify([...done])); } catch {}
 }
+
+// Posts to explain again: { id: { left: [days], due: time } }
+let again = {};
+try { again = JSON.parse(localStorage.getItem('again') ?? '{}'); } catch {}
+function saveAgain(id, visit) {
+  if (visit) again[id] = visit;
+  else delete again[id];
+  try { localStorage.setItem('again', JSON.stringify(again)); } catch {}
+}
+const saved = () => cases.filter((c) => again[c.id]);
+const waiting = () => saved().filter((c) => again[c.id].due <= Date.now());
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -57,6 +68,9 @@ function home() {
   $('packed').textContent = done.size === lessons.length
     ? t('You have used the whole kit. Now protect your class.')
     : done.size ? t('{n} of {total} done', { n: done.size, total: lessons.length }) : t('Pick any item to start');
+  const now = waiting().length;
+  $('inbox').hidden = !saved().length;
+  $('inbox').textContent = now ? t('Friends waiting for you: {n}', { n: now }) : t('Posts to explain again: {n}', { n: saved().length });
   scrollTo(0, 0);
 }
 
@@ -236,7 +250,7 @@ function playRound() {
   playPost(round[step], {
     progress: t('Post {n} of {total}', { n: step + 1, total: round.length }),
     nextText: last ? 'See how your class did' : 'Next post',
-    onDone: (badReply) => log.push({ post: round[step], misled, badReply }),
+    onDone: (badReply, answer) => log.push({ post: round[step], misled, badReply, ...answer }),
     onNext: () => { step++; last ? results() : playRound(); },
   });
 }
@@ -252,13 +266,36 @@ function playPost(post, flow) {
   view('chat', flow.progress);
 
   const say = el('p', { className: 'say', role: 'status' });
-  const lines = post.lines.map((text, i) => el('button', { className: 'line', textContent: text, onclick: () => pick(i) }));
-  const allTrue = el('button', { className: 'second', textContent: 'Nothing is wrong here', onclick: () => pick(null) });
+  const lines = post.lines.map((text, i) => el('button', { className: 'line', textContent: text, onclick: () => choose(i) }));
+  const allTrue = el('button', { className: 'second', textContent: 'Nothing is wrong here', onclick: () => choose(null) });
+  const answer = {};
+  let choice;
+  const ask = el('p', { textContent: 'How sure are you?', tabIndex: -1 });
+  const sure = el('div', { className: 'sure', hidden: true }, ask,
+    el('button', { className: 'second', textContent: 'Just guessing', onclick: () => commit(false) }),
+    el('button', { className: 'second', textContent: 'Very sure', onclick: () => commit(true) }));
   show(
     el('h2', { textContent: 'Which line is false?' }),
     el('div', { className: 'post' }, el('p', { className: 'from', textContent: t('{name} in the class chat', { name: t(post.from) }) }), ...lines),
-    allTrue, say,
+    allTrue, sure, say,
   );
+
+  // Only the first answer shows what you knew, so only that one asks how sure you are.
+  function choose(i) {
+    if ('sure' in answer) return pick(i);
+    choice = i;
+    [...lines, allTrue].forEach((b) => b.setAttribute('aria-pressed', b === (i === null ? allTrue : lines[i])));
+    sure.hidden = false;
+    ask.focus();
+  }
+
+  function commit(isSure) {
+    answer.sure = isSure;
+    answer.right = choice === post.myth;
+    [...lines, allTrue].forEach((b) => b.removeAttribute('aria-pressed'));
+    sure.remove();
+    pick(choice);
+  }
 
   function pick(i) {
     const { right, cost } = judge(post, i);
@@ -277,16 +314,16 @@ function playPost(post, flow) {
     if (post.myth === null) {
       lines.forEach((b) => b.classList.add('fine'));
       say.textContent = right ? t('Right, every line is true.') : t('This post was true. Now some classmates doubt good advice.');
-      finish(post, flow, say);
+      finish(post, flow, say, answer);
     } else {
       lines[post.myth].classList.add('myth');
       say.textContent = t('You found it. Now answer your friend.');
-      reply(post, flow, say);
+      reply(post, flow, say, answer);
     }
   }
 }
 
-function reply(post, flow, say) {
+function reply(post, flow, say, answer) {
   const title = el('h2', { textContent: t('{name} is waiting. What do you write?', { name: t(post.from) }), tabIndex: -1 });
   const buttons = shuffle(post.replies).map((r) => {
     const b = el('button', { className: 'reply', textContent: r.text });
@@ -297,7 +334,7 @@ function reply(post, flow, say) {
       const note = el('p', { className: 'say', role: 'status' });
       buttons.at(-1).after(note);
       note.textContent = r.good ? t(r.note) : t('{note} {n} more classmates believe the myth.', { note: t(r.note), n: COST.badReply });
-      finish(post, flow, note, !r.good);
+      finish(post, flow, note, answer, !r.good);
     };
     return b;
   });
@@ -305,20 +342,48 @@ function reply(post, flow, say) {
   title.focus();
 }
 
-function finish(post, flow, after, badReply = false) {
-  flow.onDone?.(badReply);
-  const facts = [['The facts', post.truth], ['Why it matters', post.why]];
-  if (post.trick) facts.push(['The trick', post.trick]);
+function facts(post) {
+  const list = [['The facts', post.truth], ['Why it matters', post.why]];
+  if (post.trick) list.push(['The trick', post.trick]);
+  return el('div', { className: 'result' },
+    el('dl', {}, ...list.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])),
+    sourceLink(post));
+}
+
+// The link holds only the id of the post, nothing about the person who sends it.
+function sendHome(post) {
+  const root = new URL(document.documentElement.lang === 'ru' ? '../' : './', location.href);
+  const said = el('p', { role: 'status' });
+  const button = (label, path) => el('button', { className: 'second', textContent: label, onclick: async () => {
+    const url = `${new URL(path, root)}#post-${post.id}`;
+    try {
+      if (navigator.share) return void await navigator.share({ url });
+      await navigator.clipboard.writeText(url);
+      said.textContent = t('Link copied. Now paste it in a message.');
+    } catch (e) {
+      if (e.name !== 'AbortError') said.textContent = url;
+    }
+  } });
+  return el('div', { className: 'send' }, el('p', { textContent: 'Would someone at home spot this one? Send it to them:' }),
+    button('In English', './'), button('In Russian', 'ru/'), said);
+}
+
+function finish(post, flow, after, answer, badReply = false) {
+  flow.onDone?.(badReply, answer);
+  const left = planVisits({ ...answer, badReply });
+  if (left.length) saveAgain(post.id, { left, due: inDays(left[0]) });
   const next = el('button', {
     className: 'main',
     textContent: flow.nextText,
     onclick: flow.onNext,
   });
   after.after(
-    el('div', { className: 'result' },
-      el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])),
-      sourceLink(post)),
+    facts(post),
+    ...(left.length ? [el('p', { textContent: !answer.right
+      ? (answer.sure ? t('You were very sure, so this one gets extra practice. {name} will ask you about it tomorrow.', { name: t(post.from) }) : t('{name} will ask you about it tomorrow.', { name: t(post.from) }))
+      : t('{name} will ask you about it in 3 days, to see if it stuck.', { name: t(post.from) }) })] : []),
     next,
+    sendHome(post),
   );
   next.focus({ preventScroll: true });
 }
@@ -342,8 +407,61 @@ function results() {
         r.post.trick ? `${t(r.post.trick)}${r.badReply ? t(' (the reply made it worse)') : ''}: ` : t('A true post you doubted: '),
         sourceLink(r.post)))),
     ] : []),
+    ...(log.some((r) => r.sure && !r.right) ? [el('p', { textContent: t('Very sure, but wrong: {n}. These are the ones to watch.', { n: log.filter((r) => r.sure && !r.right).length }) })] : []),
+    ...(saved().length ? [el('a', { className: 'main', href: '#again', textContent: 'Explain them to a friend' })] : []),
     el('p', { textContent: 'Next time a health post makes you want to share it, find the one line you have not checked.' }),
     el('button', { className: 'main', textContent: 'Play another round', onclick: start }),
+    kitLink(),
+  );
+}
+
+// Teach-back: say it in your own words first, then compare with the facts. The text is never saved.
+function explain(list, early) {
+  const [post, ...rest] = list;
+  view('lesson', t('Friends: {n}', { n: list.length }));
+  const text = el('textarea', { id: 'own-words', rows: 4 });
+  const say = el('p', { className: 'say', role: 'status' });
+  const check = el('button', { className: 'main', textContent: 'Show me the facts' });
+  const myth = post.myth !== null;
+  show(
+    el('h1', { textContent: t('{name} wrote again', { name: t(post.from) }) }),
+    el('div', { className: 'post' },
+      ...(myth ? [post.lines[post.myth]] : post.lines).map((line) => el('p', { className: 'line', textContent: line })),
+      el('p', { className: 'asks', textContent: myth ? 'You said this was wrong. Can you explain why?' : 'Someone told me this is fake. Is it true, and why?' })),
+    el('label', { htmlFor: 'own-words', textContent: 'Explain it in your own words' }), text, check, say,
+  );
+  check.onclick = () => {
+    if (!text.value.trim()) {
+      say.textContent = t('Write a few words first. Remembering is the practice.');
+      return void text.focus();
+    }
+    text.readOnly = true;
+    say.textContent = '';
+    check.remove();
+    const rate = (explained) => {
+      // Practising early is fine, but it does not replace the visit that is still to come.
+      if (!early) saveAgain(post.id, afterVisit(again[post.id], explained));
+      rest.length ? explain(rest, early) : allExplained();
+    };
+    const ask = el('h2', { textContent: 'Did you say the main fact?', tabIndex: -1 });
+    say.after(facts(post), ask,
+      el('button', { className: 'main', textContent: 'Yes, I said it', onclick: () => rate(true) }),
+      el('button', { className: 'second', textContent: 'Not yet', onclick: () => rate(false) }));
+    ask.focus({ preventScroll: true });
+    say.nextSibling.scrollIntoView({ block: 'nearest' });
+  };
+}
+
+function allExplained() {
+  view('lesson', t('Done'));
+  const left = saved();
+  const next = left.length && new Date(Math.min(...left.map((c) => again[c.id].due)));
+  show(
+    el('h1', { textContent: left.length ? 'Your friends understand now' : 'Nobody is waiting' }),
+    el('p', { textContent: left.length
+      ? t('Next visit: {date}. Posts to explain again: {n}.', { date: next.toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'long' }), n: left.length })
+      : t('Posts you miss or guess come back here after 1, 3 and 7 days, so you do not forget them.') }),
+    el('a', { className: 'main', href: '#chat', textContent: 'Open the class chat' }),
     kitLink(),
   );
 }
@@ -351,7 +469,17 @@ function results() {
 function route() {
   const id = location.hash.slice(1);
   const lesson = lessons.find((l) => l.id === id);
+  const sent = cases.find((c) => `post-${c.id}` === id);
   if (lesson) openLesson(lesson);
+  else if (sent) {
+    document.title = t('Spot the Health Myth');
+    playPost(sent, { progress: t('Sent to you'), nextText: 'Open the first aid kit', onNext: () => { location.hash = ''; } });
+  } else if (id === 'again') {
+    document.title = t('Spot the Health Myth');
+    const now = waiting();
+    const list = now.length ? now : saved();
+    list.length ? explain(list, !now.length) : allExplained();
+  }
   else if (id === 'chat') {
     document.title = t('Class chat | Spot the Health Myth');
     start();
